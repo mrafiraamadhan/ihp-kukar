@@ -106,7 +106,6 @@ assets/style.css        tampilan
 assets/app.js           antarmuka dan mesin hitung
 assets/config.js        alamat dan kunci Supabase  <- satu-satunya yang perlu diedit
 data/baseline.json      riwayat harga Des 2021 - Juli 2026, daftar komoditas, bobot NK0
-data/simulasi-2026-11.json  harga simulasi November 2026 M1-M4 (tab Simulasi; tidak masuk basis data)
 supabase/schema.sql     tabel, jejak audit, dan aturan akses
 ```
 
