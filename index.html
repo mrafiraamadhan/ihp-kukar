@@ -1879,7 +1879,7 @@ function chartSim(id,idx,A,S){
   const host=document.getElementById(id); if(!host) return;
   const a=idx.map(i=>A.YOY.UMUM[i]), s=idx.map(i=>S.YOY.UMUM[i]);
   const all=a.concat(s,[4,5]).filter(v=>v!=null&&isFinite(v));
-  const W=720,H=250,L=46,Rr=16,T=24,B=40;
+  const W=720,H=250,L=54,Rr=18,T=24,B=40;
   const lo=Math.min(...all), hi=Math.max(...all), pad=(hi-lo)*0.12||0.5, y0=lo-pad, y1=hi+pad;
   const X=n=>L+(W-L-Rr)*(idx.length===1?0.5:n/(idx.length-1)), Y=v=>T+(H-T-B)*(1-(v-y0)/(y1-y0));
   let g='<rect x="'+L+'" y="'+Y(5).toFixed(1)+'" width="'+(W-L-Rr)+'" height="'+(Y(4)-Y(5)).toFixed(1)+'" fill="var(--sim-soft)"/>';
@@ -1932,11 +1932,11 @@ function renderSim(){
         const ket = i===iOkt ? ' <span class="kode">pembanding, tidak diubah</span>'
                   : i===iDes ? ' <span class="kode">tidak diubah, m-to-m ikut bergeser</span>' : '';
         const d = (S.YOY.UMUM[i]!=null&&A.YOY.UMUM[i]!=null) ? S.YOY.UMUM[i]-A.YOY.UMUM[i] : null;
-        const u = ubahIdx.has(i) ? ' class="ubah"' : '';
+        const u = ubahIdx.has(i) ? ' ubah' : '';
         return '<tr><td class="l">'+esc(plabel(PER[i]))+ket+'</td>'
-          +'<td class="num">'+fmt(A.IHK.UMUM[i],2)+'</td><td class="num"'+u+'>'+fmt(S.IHK.UMUM[i],2)+'</td>'
+          +'<td class="num">'+fmt(A.IHK.UMUM[i],2)+'</td><td class="num'+u+'">'+fmt(S.IHK.UMUM[i],2)+'</td>'
           +'<td class="num '+cls(A.MTM.UMUM[i])+'">'+sgn(A.MTM.UMUM[i],2)+'</td><td class="num '+cls(S.MTM.UMUM[i])+(ubahIdx.has(i)||i===iDes?' ubah':'')+'">'+sgn(S.MTM.UMUM[i],2)+'</td>'
-          +'<td class="num '+cls(A.YOY.UMUM[i])+'">'+sgn(A.YOY.UMUM[i],2)+'</td><td class="num '+cls(S.YOY.UMUM[i])+'"'+u+'><b>'+sgn(S.YOY.UMUM[i],2)+'</b></td>'
+          +'<td class="num '+cls(A.YOY.UMUM[i])+'">'+sgn(A.YOY.UMUM[i],2)+'</td><td class="num '+cls(S.YOY.UMUM[i])+u+'"><b>'+sgn(S.YOY.UMUM[i],2)+'</b></td>'
           +'<td class="num '+cls(d)+'">'+(d==null||Math.abs(d)<0.005?'–':sgn(d,2)+' poin')+'</td></tr>';
       }).join('')+'</tbody>';
 
