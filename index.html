@@ -172,6 +172,18 @@ tr.tot:hover td{background:var(--accent-soft)}
 .lgd{display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--ink2); align-items:center}
 .lgd i{display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px}
 .ctl{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+/* ---------- simulasi ---------- */
+:root{--sim-soft:#FFF3B8; --sim-ink:#6B5300}
+:root[data-theme="dark"]{--sim-soft:#3B3412; --sim-ink:#F1D97A}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--sim-soft:#3B3412; --sim-ink:#F1D97A} }
+.simbanner{border-left:4px solid var(--warn-mark); background:var(--warn-soft); color:var(--ink); border-radius:var(--r); padding:14px 16px}
+.simbanner h2{font-size:17px; margin-bottom:4px}
+.simbanner p{margin:4px 0 0; font-size:13px; color:var(--ink2)}
+tr.ubah td, td.ubah{background:var(--sim-soft)}
+tbody tr.ubah:hover td{background:var(--sim-soft)}
+td .kosong{font-style:italic; color:var(--ink3)}
+th.grp{text-align:center; border-bottom:1px solid var(--line2)}
+.simlgd i.garis{height:3px; width:16px; border-radius:2px; vertical-align:3px}
 tr.grp td{background:var(--accent-soft); border-bottom:1px solid var(--accent-line); font-weight:700; font-size:12px;
   letter-spacing:.03em; padding-top:9px; padding-bottom:9px; text-align:left}
 tr.grp td .gwrap{position:sticky; left:10px; display:inline-flex; gap:9px; align-items:baseline; max-width:calc(100vw - 60px)}
@@ -307,6 +319,7 @@ td.lalu{color:var(--ink3); font-variant-numeric:tabular-nums}
   <button class="tab" role="tab" id="tab-tren" aria-selected="false" aria-controls="p-tren">Tren</button>
   <button class="tab" role="tab" id="tab-berita" aria-selected="false" aria-controls="p-berita">Berita</button>
   <button class="tab" role="tab" id="tab-pub" aria-selected="false" aria-controls="p-pub">Bahan publikasi</button>
+  <button class="tab" role="tab" id="tab-sim" aria-selected="false" aria-controls="p-sim">Simulasi</button>
   <button class="tab" role="tab" id="tab-data" aria-selected="false" aria-controls="p-data">Data &amp; ekspor</button>
   <button class="tab" role="tab" id="tab-atur" aria-selected="false" aria-controls="p-atur">Pengaturan</button>
 </div></nav>
@@ -498,6 +511,49 @@ td.lalu{color:var(--ink3); font-variant-numeric:tabular-nums}
         </div>
       </div>
 
+    </div>
+  </section>
+
+  <section class="panel" id="p-sim" role="tabpanel" aria-labelledby="tab-sim" hidden>
+    <div class="grid" style="gap:16px">
+      <div class="simbanner">
+        <h2>Simulasi November 2026 &middot; Minggu 1&ndash;4</h2>
+        <p>Halaman ini hanya simulasi dan <b>tidak mengubah data tersimpan</b>. Tab Hasil, Tren, dan Bahan publikasi tetap memakai data asli.</p>
+        <p>Yang diubah hanya November M1&ndash;M4: cabai merah, cabai rawit, daging ayam, telur, dan bawang merah turun bertahap dari harga Oktober M4;
+          beras ditahan setara M1; salah entri udang M1 (Rp900.000) dibetulkan menjadi Rp90.000; kolom M3 Merliana yang kosong diisi harga M2.
+          Sel berlatar <span style="background:var(--sim-soft); padding:0 4px; border-radius:3px">kuning</span> adalah yang berbeda dari data tersimpan.</p>
+        <p class="note" id="simNote"></p>
+      </div>
+
+      <div class="figs" id="simFigs"></div>
+
+      <div class="card">
+        <div class="hd"><h2>Ringkasan mingguan</h2>
+          <span class="note">YoY seluruh minggu November dibandingkan November 2025 minggu ke-4</span></div>
+        <div class="tw"><table id="simRingkas"></table></div>
+      </div>
+
+      <div class="card">
+        <div class="hd"><h2>Inflasi YoY mingguan</h2>
+          <div class="lgd simlgd">
+            <span><i class="garis" style="background:var(--ink3)"></i>Data tersimpan</span>
+            <span><i class="garis" style="background:var(--accent-mark)"></i>Simulasi</span>
+            <span><i style="background:var(--sim-soft)"></i>Rentang 4&ndash;5%</span>
+          </div></div>
+        <div class="bd" id="simChart"></div>
+      </div>
+
+      <div class="card">
+        <div class="hd"><h2>Per komoditas</h2>
+          <div class="ctl"><label class="eyebrow" for="simMinggu">Minggu</label>
+            <select class="sel" id="simMinggu"></select></div></div>
+        <div class="tw"><table id="simKom"></table></div>
+      </div>
+
+      <div class="card">
+        <div class="hd"><h2>Harga per toko yang diubah</h2><span class="note" id="simTokoNote"></span></div>
+        <div class="tw scroll" style="max-height:62vh"><table id="simToko"></table></div>
+      </div>
     </div>
   </section>
 
@@ -1755,11 +1811,12 @@ function setupEkspor(){
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
   clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2200); }
 function pilihTab(id){
-  ['hasil','entri','tren','berita','pub','data','atur'].forEach(n=>{
+  ['hasil','entri','tren','berita','pub','sim','data','atur'].forEach(n=>{
     const b=document.getElementById('tab-'+n), p=document.getElementById('p-'+n);
     const on=n===id; b.setAttribute('aria-selected',on?'true':'false'); p.hidden=!on; });
   if(id==='tren'){ chartIhk(); chartMtm(); chartAndil(); }
   if(id==='pub') renderPub();
+  if(id==='sim') renderSim();
   if(id==='berita') renderBerita();
   if(id==='data'){ renderData(); renderWarisan(); }
 }
@@ -1789,16 +1846,160 @@ function refresh(keep){
   if(!document.getElementById('p-tren').hidden){ chartIhk(); chartMtm(); chartAndil(); }
   isiSelectPub();
   if(!document.getElementById('p-pub').hidden) renderPub();
+  if(!document.getElementById('p-sim').hidden) renderSim();
   if(!document.getElementById('p-berita').hidden) renderBerita();
   if(!document.getElementById('p-data').hidden){ renderData(); renderWarisan(); }
 }
+/* ================= simulasi November 2026 =================
+   data/simulasi-2026-11.json hanya mencatat sel yang berbeda dari data tersimpan.
+   Simulasi dihitung dengan mesin hitung yang sama; OVRLAP ditimpa sementara lalu
+   dikembalikan, sehingga data tersimpan dan tab lain tidak tersentuh. */
+let SIM=null, SIM_STATUS='memuat';
+fetch('data/simulasi-2026-11.json',{cache:'no-store'})
+  .then(r=>r.ok? r.json() : Promise.reject(r.status))
+  .then(d=>{ SIM=d; SIM_STATUS='ok'; if(!document.getElementById('p-sim').hidden) renderSim(); })
+  .catch(()=>{ SIM_STATUS='gagal'; if(!document.getElementById('p-sim').hidden) renderSim(); });
+function simIds(){ return SIM ? Object.keys(SIM.perubahan).sort() : []; }
+function blokSim(id){
+  const asli=lapPeriode(id)||{}, out={};
+  for(const k of Object.keys(asli)) out[k]=(asli[k]||[]).slice();
+  for(const [key,arr] of Object.entries(SIM.perubahan[id]||{})){
+    const a=(out[key]||[]).slice(); while(a.length<NSLOT) a.push(null);
+    arr.forEach(([x,v])=>{ a[x]=v; }); out[key]=a; }
+  return out;
+}
+function hitungSim(){
+  const asli=OVRLAP, o=Object.assign({},OVRLAP);
+  simIds().forEach(id=>{ o[id]=blokSim(id); });
+  OVRLAP=o; let r; try{ r=hitung(); } finally { OVRLAP=asli; }
+  return r;
+}
+function labPendek(i){ const p=PER[i]; return BULAN_PENDEK[p.m-1]+(p.weekly?' M'+p.w:''); }
+function chartSim(id,idx,A,S){
+  const host=document.getElementById(id); if(!host) return;
+  const a=idx.map(i=>A.YOY.UMUM[i]), s=idx.map(i=>S.YOY.UMUM[i]);
+  const all=a.concat(s,[4,5]).filter(v=>v!=null&&isFinite(v));
+  const W=720,H=250,L=46,Rr=16,T=24,B=40;
+  const lo=Math.min(...all), hi=Math.max(...all), pad=(hi-lo)*0.12||0.5, y0=lo-pad, y1=hi+pad;
+  const X=n=>L+(W-L-Rr)*(idx.length===1?0.5:n/(idx.length-1)), Y=v=>T+(H-T-B)*(1-(v-y0)/(y1-y0));
+  let g='<rect x="'+L+'" y="'+Y(5).toFixed(1)+'" width="'+(W-L-Rr)+'" height="'+(Y(4)-Y(5)).toFixed(1)+'" fill="var(--sim-soft)"/>';
+  for(let k=0;k<=4;k++){ const yy=T+(H-T-B)*k/4, val=y1-(y1-y0)*k/4;
+    g+='<line x1="'+L+'" y1="'+yy.toFixed(1)+'" x2="'+(W-Rr)+'" y2="'+yy.toFixed(1)+'" stroke="var(--line)" stroke-width="1"/>'
+     + '<text x="'+(L-8)+'" y="'+(yy+3.5).toFixed(1)+'" text-anchor="end" font-size="10" fill="var(--ink3)" font-family="Public Sans,sans-serif">'+fmt(val,1)+'</text>'; }
+  const garis=(arr,warna,lebar,dash)=>{ const pts=arr.map((v,n)=>v==null?null:X(n).toFixed(1)+','+Y(v).toFixed(1)).filter(Boolean);
+    return '<polyline fill="none" stroke="'+warna+'" stroke-width="'+lebar+'"'+(dash?' stroke-dasharray="5 4"':'')+' stroke-linejoin="round" points="'+pts.join(' ')+'"/>'; };
+  g+=garis(a,'var(--ink3)',1.8,true)+garis(s,'var(--accent-mark)',2.4,false);
+  idx.forEach((i,n)=>{
+    const beda = a[n]!=null && s[n]!=null && Math.abs(a[n]-s[n])>0.005;
+    if(beda && a[n]!=null){
+      g+='<circle cx="'+X(n).toFixed(1)+'" cy="'+Y(a[n]).toFixed(1)+'" r="3" fill="var(--surface)" stroke="var(--ink3)" stroke-width="1.6"/>'
+       + '<text x="'+X(n).toFixed(1)+'" y="'+(Y(a[n])-8).toFixed(1)+'" text-anchor="middle" font-size="10" fill="var(--ink3)" font-family="Public Sans,sans-serif">'+fmt(a[n],2)+'</text>'; }
+    if(s[n]!=null){
+      g+='<circle cx="'+X(n).toFixed(1)+'" cy="'+Y(s[n]).toFixed(1)+'" r="3.6" fill="var(--surface)" stroke="var(--accent-mark)" stroke-width="2"/>'
+       + '<text x="'+X(n).toFixed(1)+'" y="'+(Y(s[n])+(beda?16:-9)).toFixed(1)+'" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--ink)" font-family="Public Sans,sans-serif">'+fmt(s[n],2)+'</text>'; }
+    g+='<text x="'+X(n).toFixed(1)+'" y="'+(H-B+18)+'" text-anchor="middle" font-size="10" fill="var(--ink3)" font-family="Public Sans,sans-serif">'+esc(labPendek(i))+'</text>'; });
+  host.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Inflasi YoY mingguan, data tersimpan dan simulasi">'+g+'</svg>';
+}
+function renderSim(){
+  const note=document.getElementById('simNote');
+  if(SIM_STATUS!=='ok'){
+    note.textContent = SIM_STATUS==='gagal' ? 'Berkas data/simulasi-2026-11.json gagal dimuat.' : 'Memuat simulasi…';
+    return; }
+  const ids=simIds(), idx=ids.map(id=>PER.findIndex(p=>pid(p)===id));
+  if(idx.some((i,n)=>i<0||!lapPeriode(ids[n]))){
+    note.textContent='Menunggu data tersimpan November dimuat dari basis data…'; return; }
+  const A=R, S=hitungSim();
+  const nAda=ids.reduce((s,id)=>s+Object.values(SIM.perubahan[id]).reduce((t,a)=>t+a.length,0),0);
+  note.textContent='Dibuat '+(SIM.dibuat||'')+' · '+nAda+' sel harga berbeda dari data tersimpan.';
+
+  // angka utama: minggu ke-4
+  const i4=idx[idx.length-1];
+  const F=[['IHK Nov M4 simulasi',fmt(S.IHK.UMUM[i4],2),'tersimpan '+fmt(A.IHK.UMUM[i4],2),''],
+           ['m-to-m simulasi',sgn(S.MTM.UMUM[i4],2)+'%','tersimpan '+sgn(A.MTM.UMUM[i4],2)+'%',cls(S.MTM.UMUM[i4])],
+           ['YtD simulasi',sgn(S.YTD.UMUM[i4],2)+'%','tersimpan '+sgn(A.YTD.UMUM[i4],2)+'%',cls(S.YTD.UMUM[i4])],
+           ['YoY simulasi',sgn(S.YOY.UMUM[i4],2)+'%','tersimpan '+sgn(A.YOY.UMUM[i4],2)+'%',cls(S.YOY.UMUM[i4])]];
+  document.getElementById('simFigs').innerHTML=F.map(f=>
+    '<div class="fig"><div class="k">'+f[0]+'</div><div class="v num '+f[3]+'">'+f[1]+'</div><div class="n">'+f[2]+'</div></div>').join('');
+
+  // ringkasan mingguan: Okt M4 (pembanding), Nov M1-M4, Des M1 bila ada
+  const iOkt=BIDX[idx[0]], iDes=i4+1;
+  const baris=[iOkt].concat(idx); if(iDes<NPER && A.lengkap[iDes]) baris.push(iDes);
+  const ubahIdx=new Set(idx);
+  document.getElementById('simRingkas').innerHTML =
+    '<thead><tr><th class="l" rowspan="2">Periode</th><th class="grp" colspan="2">IHK</th><th class="grp" colspan="2">m-to-m %</th><th class="grp" colspan="2">YoY %</th><th rowspan="2">Selisih YoY</th></tr>'
+    +'<tr><th>Tersimpan</th><th>Simulasi</th><th>Tersimpan</th><th>Simulasi</th><th>Tersimpan</th><th>Simulasi</th></tr></thead><tbody>'
+    + baris.map(i=>{
+        const ket = i===iOkt ? ' <span class="kode">pembanding, tidak diubah</span>'
+                  : i===iDes ? ' <span class="kode">tidak diubah, m-to-m ikut bergeser</span>' : '';
+        const d = (S.YOY.UMUM[i]!=null&&A.YOY.UMUM[i]!=null) ? S.YOY.UMUM[i]-A.YOY.UMUM[i] : null;
+        const u = ubahIdx.has(i) ? ' class="ubah"' : '';
+        return '<tr><td class="l">'+esc(plabel(PER[i]))+ket+'</td>'
+          +'<td class="num">'+fmt(A.IHK.UMUM[i],2)+'</td><td class="num"'+u+'>'+fmt(S.IHK.UMUM[i],2)+'</td>'
+          +'<td class="num '+cls(A.MTM.UMUM[i])+'">'+sgn(A.MTM.UMUM[i],2)+'</td><td class="num '+cls(S.MTM.UMUM[i])+(ubahIdx.has(i)||i===iDes?' ubah':'')+'">'+sgn(S.MTM.UMUM[i],2)+'</td>'
+          +'<td class="num '+cls(A.YOY.UMUM[i])+'">'+sgn(A.YOY.UMUM[i],2)+'</td><td class="num '+cls(S.YOY.UMUM[i])+'"'+u+'><b>'+sgn(S.YOY.UMUM[i],2)+'</b></td>'
+          +'<td class="num '+cls(d)+'">'+(d==null||Math.abs(d)<0.005?'–':sgn(d,2)+' poin')+'</td></tr>';
+      }).join('')+'</tbody>';
+
+  // grafik YoY: Agustus M4 s.d. November M4
+  const iSep4=BIDX[iOkt], iAgu4=iSep4>=0? BIDX[iSep4] : -1;
+  const okt=[iOkt-3,iOkt-2,iOkt-1,iOkt].filter(i=>i>=0&&PER[i].y===PER[iOkt].y&&PER[i].m===PER[iOkt].m);
+  chartSim('simChart',[iAgu4,iSep4].filter(i=>i>=0).concat(okt,idx),A,S);
+
+  // pilihan minggu
+  const sel=document.getElementById('simMinggu');
+  if(sel.options.length!==idx.length){
+    sel.innerHTML=idx.map(i=>'<option value="'+i+'">'+esc(plabel(PER[i]))+'</option>').join('');
+    sel.value=String(i4); }
+  const iw=+sel.value, b=BIDX[iw];
+
+  // per komoditas
+  let nKom=0;
+  const rows=KOM.map(c=>{
+    const k=c.kode, ha=A.H[k][iw], hs=S.H[k][iw];
+    const beda = ha!=null && hs!=null && Math.abs(hs-ha)>0.005;
+    if(beda) nKom++;
+    const dp = beda ? (hs/ha-1)*100 : null;
+    return '<tr'+(beda?' class="ubah"':'')+'><td class="l"><span class="nm">'+esc(c.nama)+'</span></td>'
+      +'<td class="num">'+fmtRp(A.H[k][b])+'</td>'
+      +'<td class="num">'+fmtRp(ha)+'</td><td class="num">'+fmtRp(hs)+'</td>'
+      +'<td class="num '+cls(dp)+'">'+(dp==null?'–':sgn(dp,2))+'</td>'
+      +'<td class="num '+cls(A.MTM[k][iw])+'">'+sgn(A.MTM[k][iw],2)+'</td><td class="num '+cls(S.MTM[k][iw])+'">'+sgn(S.MTM[k][iw],2)+'</td>'
+      +'<td class="num '+cls(A.AND[k][iw])+'">'+sgn(A.AND[k][iw],2)+'</td><td class="num '+cls(S.AND[k][iw])+'">'+sgn(S.AND[k][iw],2)+'</td></tr>';
+  }).join('');
+  document.getElementById('simKom').innerHTML=
+    '<thead><tr><th class="l" rowspan="2">Komoditas</th><th rowspan="2">Harga '+esc(labPendek(b))+'</th><th class="grp" colspan="3">Harga '+esc(labPendek(iw))+'</th><th class="grp" colspan="2">m-to-m %</th><th class="grp" colspan="2">Andil</th></tr>'
+    +'<tr><th>Tersimpan</th><th>Simulasi</th><th>Selisih %</th><th>Tersimpan</th><th>Simulasi</th><th>Tersimpan</th><th>Simulasi</th></tr></thead>'
+    +'<tbody><tr class="tot"><td class="l">UMUM</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">'+nKom+' berubah</td>'
+    +'<td class="num '+cls(A.MTM.UMUM[iw])+'">'+sgn(A.MTM.UMUM[iw],2)+'</td><td class="num '+cls(S.MTM.UMUM[iw])+'">'+sgn(S.MTM.UMUM[iw],2)+'</td>'
+    +'<td class="num '+cls(A.AND.UMUM[iw])+'">'+sgn(A.AND.UMUM[iw],2)+'</td><td class="num '+cls(S.AND.UMUM[iw])+'">'+sgn(S.AND.UMUM[iw],2)+'</td></tr>'
+    +rows+'</tbody>';
+
+  // per toko
+  const id=pid(PER[iw]), asli=lapPeriode(id)||{}, ch=SIM.perubahan[id]||{};
+  const komNama={}; KOM.forEach(c=>komNama[c.kode]=c.nama);
+  const tr=[]; let nUbah=0, nIsi=0;
+  KUAL.forEach(k=>{ const key=k.kode+'#'+k.ki; (ch[key]||[]).slice().sort((p,q)=>p[0]-q[0]).forEach(([x,v])=>{
+    const lama=(asli[key]||[])[x], ada=typeof lama==='number'&&isFinite(lama)&&lama>0;
+    if(ada) nUbah++; else nIsi++;
+    const dp = ada ? (v/lama-1)*100 : null;
+    tr.push('<tr class="ubah"><td class="l">'+esc(judulKom((komNama[k.kode]||'').split('/')[0]))+'</td><td class="l">'+esc(k.nama)+'</td>'
+      +'<td class="l">'+esc(slotNama(x))+'</td>'
+      +'<td class="num">'+(ada?fmtRp(lama):'<span class="kosong">kosong</span>')+'</td><td class="num"><b>'+fmtRp(v)+'</b></td>'
+      +'<td class="num '+cls(dp)+'">'+(dp==null?'diisi':sgn(dp,1)+'%')+'</td></tr>'); }); });
+  document.getElementById('simTokoNote').textContent=plabel(PER[iw])+' · '+nUbah+' harga diubah'+(nIsi?', '+nIsi+' sel kosong diisi':'');
+  document.getElementById('simToko').innerHTML=
+    '<thead><tr><th class="l">Komoditas</th><th class="l">Kualitas</th><th class="l">Pencacah · toko</th><th>Tersimpan</th><th>Simulasi</th><th>Selisih</th></tr></thead>'
+    +'<tbody>'+(tr.join('')||'<tr><td class="l" colspan="6">Tidak ada perubahan pada minggu ini.</td></tr>')+'</tbody>';
+}
+
 let sudahMulai=false;
 function start(){
   if(sudahMulai) return; sudahMulai=true;
   R=hitung();
   document.getElementById('perHasil').addEventListener('change',()=>{ renderHasil(); if(!document.getElementById('p-tren').hidden) chartAndil(); });
   document.getElementById('perEntri').addEventListener('change',e=>setPeriodeEntri(+e.target.value));
-  ['hasil','entri','tren','berita','pub','data','atur'].forEach(n=>document.getElementById('tab-'+n).addEventListener('click',()=>{
+  document.getElementById('simMinggu').addEventListener('change',renderSim);
+  ['hasil','entri','tren','berita','pub','sim','data','atur'].forEach(n=>document.getElementById('tab-'+n).addEventListener('click',()=>{
     if(n==='entri'&&draftPid===null) setPeriodeEntri(+document.getElementById('perEntri').value); pilihTab(n); }));
   document.getElementById('btnSalin').addEventListener('click',()=>{
     const i=+document.getElementById('perEntri').value;
